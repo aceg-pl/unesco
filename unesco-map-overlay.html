@@ -42,9 +42,17 @@ const colors={Cultural:'#2563eb',Natural:'#16a34a',Mixed:'#9333ea'};
 let sites=[],cat='All',query='';
 const status=document.getElementById('status');
 function coords(s){
- let g=s.geo_point_2d||s.coordinates;
- if(g&&Array.isArray(g))return [g[0],g[1]];
- if(g&&g.type&&g.coordinates){let c=g.coordinates;if(g.type==='Point')return [c[1],c[0]];if(g.type==='MultiPoint'&&c[0])return [c[0][1],c[0][0]];}
+ let g=s.geo_point_2d;
+ if(Array.isArray(g))return [g[0],g[1]];
+ if(g&&Number.isFinite(+g.lat)&&Number.isFinite(+g.lon))return [+g.lat,+g.lon];
+ g=s.coordinates;
+ if(g&&g.geometry)g=g.geometry;
+ if(g&&g.coordinates){
+  let c=g.coordinates;
+  if(g.type==='Point')return [c[1],c[0]];
+  if(g.type==='MultiPoint'&&c[0]&&typeof c[0][0]==='number')return [c[0][1],c[0][0]];
+  if(g.type==='Polygon'&&c[0]&&c[0][0])return [c[0][0][1],c[0][0][0]];
+ }
  return null;
 }
 function esc(v){return String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));}
