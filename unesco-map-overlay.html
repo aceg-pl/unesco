@@ -30,7 +30,7 @@ h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9p
 <div class="filters">
 <button class="active" data-cat="All">All</button><button data-cat="Cultural">Cultural</button><button data-cat="Natural">Natural</button><button data-cat="Mixed">Mixed</button><button data-cat="Featured">★ Featured</button>
 </div>
-<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed <span class="starlegend">★</span> Top visitor-ranked (30+ sites)</div>
+<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed <span class="starlegend">★</span> Featured UNESCO sites</div>
 </div>
 <button id="loc">◎ My location</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -77,6 +77,38 @@ const topRanked=[
  ['stonehenge',31,'Stonehenge']
 ];
 const popular=[];
+const iconic=[
+ ['historic sanctuary of machu picchu','Iconic UNESCO site'],
+ ['petra','Iconic UNESCO site'],
+ ['historic areas of istanbul','Iconic UNESCO site (includes Hagia Sophia)'],
+ ['historic monuments of ancient kyoto','Iconic UNESCO site (Kyoto temples and shrines)'],
+ ['angkor','Iconic UNESCO site'],
+ ['great wall','Iconic UNESCO site'],
+ ['historic centre of prague','Iconic UNESCO site'],
+ ['historic centre of florence','Iconic UNESCO site'],
+ ['venice and its lagoon','Iconic UNESCO site'],
+ ['historic centre of vienna','Iconic UNESCO site'],
+ ['historic centre of rome','Iconic UNESCO site'],
+ ['acropolis, athens','Iconic UNESCO site'],
+ ['chichen-itza','Iconic UNESCO site'],
+ ['pre-hispanic city of chichen-itza','Iconic UNESCO site'],
+ ['prehispanic city of chichen-itza','Iconic UNESCO site'],
+ ['río abiseo national park','Iconic UNESCO site'],
+ ['iguazu national park','Iconic UNESCO site'],
+ ['iguazú national park','Iconic UNESCO site'],
+ ['galápagos islands','Iconic UNESCO site'],
+ ['serengeti national park','Iconic UNESCO site'],
+ ['ngorongoro conservation area','Iconic UNESCO site'],
+ ['yellowstone national park','Iconic UNESCO site'],
+ ['grand canyon national park','Iconic UNESCO site'],
+ ['taj mahal','Iconic UNESCO site'],
+ ['great barrier reef','Iconic UNESCO site'],
+ ['easter island','Iconic UNESCO site (Rapa Nui National Park)'],
+ ['historic centre of cusco','Iconic UNESCO site'],
+ ['old city of jerusalem and its walls','Iconic UNESCO site'],
+ ['historic centre of istanbul','Iconic UNESCO site'],
+ ['historic centre of split','Iconic UNESCO site']
+];
 let sites=[],cat='All',query='';
 const status=document.getElementById('status');
 function coords(s){
@@ -96,9 +128,11 @@ function coords(s){
 function esc(v){return String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));}
 function featureFor(name){
  let n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- let t=topRanked.find(x=>n.includes(x[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
- let p=popular.find(x=>n.includes(x[0]));
- return t||p?{top:!!t,popular:!!p,topSource:t&&`#${t[1]} · ${t[2]} (Dec 2026)`,popularSource:p&&p[1]}:null;
+ let norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ let t=topRanked.find(x=>n.includes(norm(x[0])));
+ let p=popular.find(x=>n.includes(norm(x[0])));
+ let i=iconic.find(x=>n.includes(norm(x[0])));
+ return t||p||i?{top:!!t,popular:!!p,iconic:!!i,topSource:t&&`#${t[1]} · ${t[2]} (Dec 2026)`,popularSource:p&&p[1],iconicSource:i&&i[1]}:null;
 }
 function render(){
  cluster.clearLayers();
@@ -120,7 +154,7 @@ function render(){
   }
   let year=s.date_inscribed||s.year||s.year_inscribed||'';
   let desc=s.short_description_en||'';
-  let featureText=feature?`<div style="margin:5px 0;padding:6px;background:#fff6d8;border-radius:6px;color:#624900"><b>★ Featured site</b>${feature.top?'<br><b>Top-ranked:</b> '+esc(feature.topSource):''}${feature.popular?'<br><b>Highly visited:</b> '+esc(feature.popularSource):''}<br><small>Visitor counts are from different reporting years and methods; this is not an official UNESCO ranking.</small><br><a target="_blank" rel="noopener" href="https://tripadvisor.mediaroom.com/2026-04-28-Tripadvisor-Announces-2026-Travelers-Choice-Awards-Best-of-the-Best-Things-to-Do%2C-Recognizing-the-Worlds-Most-Loved-Travel-Experiences-and-Attractions">Tripadvisor rankings ↗</a> · <a target="_blank" rel="noopener" href="https://thebigreference.com/unesco-world-heritage-sites/top/visitors">Full visitor ranking ↗</a></div>`:'';
+  let featureText=feature?`<div style="margin:5px 0;padding:6px;background:#fff6d8;border-radius:6px;color:#624900"><b>★ Featured site</b>${feature.top?'<br><b>Top-ranked:</b> '+esc(feature.topSource):''}${feature.popular?'<br><b>Highly visited:</b> '+esc(feature.popularSource):''}${feature.iconic?'<br><b>Recognition:</b> '+esc(feature.iconicSource):''}<br><small>One star marks all featured sites; reasons are shown here. This is not an official UNESCO ranking.</small><br><a target="_blank" rel="noopener" href="https://tripadvisor.mediaroom.com/2026-04-28-Tripadvisor-Announces-2026-Travelers-Choice-Awards-Best-of-the-Best-Things-to-Do%2C-Recognizing-the-Worlds-Most-Loved-Travel-Experiences-and-Attractions">Tripadvisor rankings ↗</a> · <a target="_blank" rel="noopener" href="https://thebigreference.com/unesco-world-heritage-sites/top/visitors">Full visitor ranking ↗</a></div>`:'';
   marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${featureText}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
   cluster.addLayer(marker);shown++;
  });
