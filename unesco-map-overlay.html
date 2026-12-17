@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>UNESCO World Heritage Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+*{box-sizing:border-box}html,body,#map{height:100%;margin:0;font:15px -apple-system,BlinkMacSystemFont,sans-serif}
+#panel{position:absolute;z-index:1000;top:12px;left:12px;right:12px;max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:12px;box-shadow:0 2px 14px #0003}
+h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9px}
+#search{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:9px;margin-bottom:8px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}.filters button,#loc{border:1px solid #bbb;background:#fff;border-radius:20px;padding:7px 11px;font-size:13px}
+.filters button.active{background:#202b38;color:white;border-color:#202b38}
+.legend{font-size:11px;color:#555;margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
+.leaflet-popup-content{font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:15px}
+#loc{position:absolute;z-index:1000;bottom:25px;right:12px;background:#fff;box-shadow:0 2px 8px #0003}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+<h1>UNESCO World Heritage</h1>
+<div id="status">Loading official UNESCO site data…</div>
+<input id="search" type="search" placeholder="Search site or country">
+<div class="filters">
+<button class="active" data-cat="All">All</button><button data-cat="Cultural">Cultural</button><button data-cat="Natural">Natural</button><button data-cat="Mixed">Mixed</button>
+</div>
+<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed</div>
+</div>
+<button id="loc">◎ My location</button>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+(()=> {
+const map=L.map('map',{zoomControl:false}).setView([30,10],2);
+L.control.zoom({position:'bottomleft'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,spiderfyOnMaxZoom:true});map.addLayer(cluster);
+const colors={Cultural:'#2563eb',Natural:'#16a34a',Mixed:'#9333ea'};
+let sites=[],cat='All',query='';
+const status=document.getElementById('status');
+function coords(s){
+ let g=s.geo_point_2d||s.coordinates;
+ if(g&&Array.isArray(g))return [g[0],g[1]];
+ if(g&&g.type&&g.coordinates){let c=g.coordinates;if(g.type==='Point')return [c[1],c[0]];if(g.type==='MultiPoint'&&c[0])return [c[0][1],c[0][0]];}
+ return null;
+}
+function esc(v){return String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));}
+function render(){
+ cluster.clearLayers();
+ let shown=0;
+ sites.forEach(s=>{
+  let c=coords(s);if(!c||!isFinite(c[0])||!isFinite(c[1]))return;
+  let typ=s.category||s.category_en||'Cultural';typ=/natural/i.test(typ)?'Natural':/mixed/i.test(typ)?'Mixed':'Cultural';
+  let name=s.name_en||s.name||'UNESCO site',country=s.states_name_en||s.country||s.countries_name_en||'';
+  if(cat!=='All'&&typ!==cat)return;
+  if(query&&!(`${name} ${country}`.toLowerCase().includes(query)))return;
+  let marker=L.circleMarker(c,{radius:7,color:'#fff',weight:1.5,fillColor:colors[typ],fillOpacity:.95});
+  let year=s.date_inscribed||s.year||s.year_inscribed||'';
+  let desc=s.short_description_en||'';
+  marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
+  cluster.addLayer(marker);shown++;
+ });
+ status.textContent=`${shown.toLocaleString()} sites shown · ${sites.length.toLocaleString()} records loaded`;
+}
+async function load(){
+ try{
+  let all=[];
+  for(let offset=0;offset<1300;offset+=100){
+   let u=new URL('https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records');
+   u.searchParams.set('limit','100');u.searchParams.set('offset',String(offset));
+   let r=await fetch(u);if(!r.ok)throw Error('UNESCO data request failed');let j=await r.json();let a=j.results||[];all.push(...a);status.textContent=`Loading UNESCO sites… ${all.length}`;if(a.length<100)break;
+  }
+  sites=all;render();if(!sites.length)throw Error('No site records returned');
+ }catch(e){status.textContent='Could not load UNESCO data. Open this page while online, or try again later.';console.error(e)}
+}
+document.getElementById('search').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');cat=b.dataset.cat;render()}));
+document.getElementById('loc').addEventListener('click',()=>map.locate({setView:true,maxZoom:8}));
+map.on('locationfound',e=>L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:2,fillColor:'#f59e0b',fillOpacity:1}).addTo(map).bindPopup('You are here').openPopup());
+map.on('locationerror',()=>alert('Location access was not granted by Safari.'));
+load();
+})();
+</script>
+</body></html>
