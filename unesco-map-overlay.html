@@ -14,6 +14,9 @@ h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9p
 .filters{display:flex;gap:7px;flex-wrap:wrap}.filters button,#loc{border:1px solid #bbb;background:#fff;border-radius:20px;padding:7px 11px;font-size:13px}
 .filters button.active{background:#202b38;color:white;border-color:#202b38}
 .legend{font-size:11px;color:#555;margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
+.starlegend{color:#d99a00;font-size:15px;font-weight:800;margin-left:10px}
+.featured-icon{width:28px;height:28px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px #0008;font-size:17px;color:#ffd54a;text-shadow:0 1px 2px #654}
+
 .leaflet-popup-content{font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:15px}
 #loc{position:absolute;z-index:1000;bottom:25px;right:12px;background:#fff;box-shadow:0 2px 8px #0003}
 </style>
@@ -27,7 +30,7 @@ h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9p
 <div class="filters">
 <button class="active" data-cat="All">All</button><button data-cat="Cultural">Cultural</button><button data-cat="Natural">Natural</button><button data-cat="Mixed">Mixed</button>
 </div>
-<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed</div>
+<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed <span class="starlegend">★</span> Featured / highly visited</div>
 </div>
 <button id="loc">◎ My location</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -39,6 +42,29 @@ L.control.zoom({position:'bottomleft'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,spiderfyOnMaxZoom:true});map.addLayer(cluster);
 const colors={Cultural:'#2563eb',Natural:'#16a34a',Mixed:'#9333ea'};
+/* Matching is against UNESCO property titles; the labels below are curated from external travel rankings. */
+const topRanked=[
+ ['works of antoni gaudí','Tripadvisor 2026 Top Attractions (Sagrada Família)'],
+ ['paris, banks of the seine','Tripadvisor 2026 Top Attractions (Eiffel Tower); 2025 Top Attractions (Eiffel Tower and Louvre)'],
+ ['angkor','Tripadvisor 2025 Top Attractions (Angkor Wat)'],
+ ['the great wall','Tripadvisor 2025 Top Attractions (Mutianyu Great Wall)']
+];
+const popular=[
+ ['historic centre of rome','World Heritage Atlas visitor ranking (Colosseum / Roman Forum / Palatine)'],
+ ['imperial palaces of the ming and qing dynasties','World Heritage Atlas visitor ranking (Forbidden City)'],
+ ['summer palace, an imperial garden','World Heritage Atlas visitor ranking (Summer Palace)'],
+ ['palace and park of versailles','World Heritage Atlas visitor ranking (Versailles)'],
+ ['taj mahal','World Heritage Atlas visitor ranking'],
+ ['cologne cathedral','World Heritage Atlas visitor ranking'],
+ ['grand canyon national park','World Heritage Atlas visitor ranking'],
+ ['budapest, including the banks of the danube','World Heritage Atlas visitor ranking'],
+ ['acropolis, athens','World Heritage Atlas visitor ranking'],
+ ['yellowstone national park','World Heritage Atlas visitor ranking'],
+ ['yosemite national park','World Heritage Atlas visitor ranking'],
+ ['singapore botanic gardens','World Heritage Atlas visitor ranking'],
+ ['konark sun temple','World Heritage Atlas visitor ranking'],
+ ['qutb minar','World Heritage Atlas visitor ranking']
+];
 let sites=[],cat='All',query='';
 const status=document.getElementById('status');
 function coords(s){
@@ -56,6 +82,12 @@ function coords(s){
  return null;
 }
 function esc(v){return String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));}
+function featureFor(name){
+ let n=String(name||'').toLowerCase();
+ let t=topRanked.find(x=>n.includes(x[0]));
+ let p=popular.find(x=>n.includes(x[0]));
+ return t||p?{top:!!t,popular:!!p,topSource:t&&t[1],popularSource:p&&p[1]}:null;
+}
 function render(){
  cluster.clearLayers();
  let shown=0;
@@ -65,10 +97,16 @@ function render(){
   let name=s.name_en||s.name||'UNESCO site',country=s.states_name_en||s.country||s.countries_name_en||'';
   if(cat!=='All'&&typ!==cat)return;
   if(query&&!(`${name} ${country}`.toLowerCase().includes(query)))return;
-  let marker=L.circleMarker(c,{radius:7,color:'#fff',weight:1.5,fillColor:colors[typ],fillOpacity:.95});
+  let feature=featureFor(name),marker;
+  if(feature){
+   marker=L.marker(c,{icon:L.divIcon({className:'',html:`<div class="featured-icon" style="background:${colors[typ]}">★</div>`,iconSize:[28,28],iconAnchor:[14,14]})});
+  }else{
+   marker=L.circleMarker(c,{radius:7,color:'#fff',weight:1.5,fillColor:colors[typ],fillOpacity:.95});
+  }
   let year=s.date_inscribed||s.year||s.year_inscribed||'';
   let desc=s.short_description_en||'';
-  marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
+  let featureText=feature?`<div style="margin:5px 0;padding:6px;background:#fff6d8;border-radius:6px;color:#624900"><b>★ Featured site</b>${feature.top?'<br><b>Top-ranked:</b> '+esc(feature.topSource):''}${feature.popular?'<br><b>Highly visited:</b> '+esc(feature.popularSource):''}<br><small>These are independent travel rankings, not UNESCO designations.</small><br><a target="_blank" rel="noopener" href="https://tripadvisor.mediaroom.com/2026-04-28-Tripadvisor-Announces-2026-Travelers-Choice-Awards-Best-of-the-Best-Things-to-Do%2C-Recognizing-the-Worlds-Most-Loved-Travel-Experiences-and-Attractions">Tripadvisor rankings ↗</a> · <a target="_blank" rel="noopener" href="https://worldheritageatlas.org/themes/most-visited-world-heritage-sites">Visitor ranking ↗</a></div>`:'';
+  marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${featureText}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
   cluster.addLayer(marker);shown++;
  });
  status.textContent=`${shown.toLocaleString()} sites shown · ${sites.length.toLocaleString()} records loaded`;
