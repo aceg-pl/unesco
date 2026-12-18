@@ -12,9 +12,16 @@
 h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9px}
 #search{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:9px;margin-bottom:8px}
 .filters{display:flex;gap:7px;flex-wrap:wrap}.filters button,#loc{border:1px solid #bbb;background:#fff;border-radius:20px;padding:7px 11px;font-size:13px}
-.filters button.active{background:#202b38;color:white;border-color:#202b38}
-.legend{font-size:11px;color:#555;margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
-.starlegend{color:#d99a00;font-size:15px;font-weight:800;margin-left:10px}
+.filters button{color:#444;transition:background .15s,border-color .15s,color .15s}
+.filters button[data-cat="Cultural"]{color:#2563eb;border-color:#2563eb;background:#eff6ff}
+.filters button[data-cat="Natural"]{color:#16a34a;border-color:#16a34a;background:#f0fdf4}
+.filters button[data-cat="Mixed"]{color:#9333ea;border-color:#9333ea;background:#faf5ff}
+.filters button[data-cat="Featured"]{color:#a87900;border-color:#d99a00;background:#fff8df}
+.filters button[data-cat="Cultural"].active{background:#2563eb;color:#fff;border-color:#2563eb}
+.filters button[data-cat="Natural"].active{background:#16a34a;color:#fff;border-color:#16a34a}
+.filters button[data-cat="Mixed"].active{background:#9333ea;color:#fff;border-color:#9333ea}
+.filters button[data-cat="Featured"].active{background:#d99a00;color:#fff;border-color:#d99a00}
+.filters button[data-cat="All"].active{background:#202b38;color:#fff;border-color:#202b38}
 .featured-icon{width:28px;height:28px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px #0008;font-size:17px;color:#ffd54a;text-shadow:0 1px 2px #654}
 
 .leaflet-popup-content{font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:15px}
@@ -30,7 +37,6 @@ h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9p
 <div class="filters">
 <button class="active" data-cat="All">All</button><button data-cat="Cultural">Cultural</button><button data-cat="Natural">Natural</button><button data-cat="Mixed">Mixed</button><button data-cat="Featured">★ Featured</button>
 </div>
-<div class="legend"><span class="dot" style="background:#2563eb"></span>Cultural <span class="dot" style="background:#16a34a"></span>Natural <span class="dot" style="background:#9333ea"></span>Mixed <span class="starlegend">★</span> Featured UNESCO sites</div>
 </div>
 <button id="loc">◎ My location</button>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -186,7 +192,7 @@ function render(){
   }
   let year=s.date_inscribed||s.year||s.year_inscribed||'';
   let desc=s.short_description_en||'';
-  let featureText=feature?`<div style="margin:5px 0;padding:6px;background:#fff6d8;border-radius:6px;color:#624900"><b>★ Featured site</b>${feature.top?'<br><b>Top-ranked:</b> '+esc(feature.topSource):''}${feature.popular?'<br><b>Highly visited:</b> '+esc(feature.popularSource):''}${feature.iconic?'<br><b>Recognition:</b> '+esc(feature.iconicSource):''}<br><small>One star marks all featured sites; reasons are shown here. This is not an official UNESCO ranking.</small><br><a target="_blank" rel="noopener" href="https://tripadvisor.mediaroom.com/2026-04-28-Tripadvisor-Announces-2026-Travelers-Choice-Awards-Best-of-the-Best-Things-to-Do%2C-Recognizing-the-Worlds-Most-Loved-Travel-Experiences-and-Attractions">Tripadvisor rankings ↗</a> · <a target="_blank" rel="noopener" href="https://thebigreference.com/unesco-world-heritage-sites/top/visitors">Full visitor ranking ↗</a></div>`:'';
+  let featureText=feature?`<div style="margin:5px 0;padding:6px;background:#fff6d8;border-radius:6px;color:#624900"><b>★ Featured site</b>${feature.top?'<br><b>Top-ranked:</b> '+esc(feature.topSource):''}${feature.popular?'<br><b>Highly visited:</b> '+esc(feature.popularSource):''}${feature.iconic?'<br><b>Recognition:</b> '+esc(feature.iconicSource):''}<br><a target="_blank" rel="noopener" href="https://tripadvisor.mediaroom.com/2026-04-28-Tripadvisor-Announces-2026-Travelers-Choice-Awards-Best-of-the-Best-Things-to-Do%2C-Recognizing-the-Worlds-Most-Loved-Travel-Experiences-and-Attractions">Tripadvisor rankings ↗</a> · <a target="_blank" rel="noopener" href="https://thebigreference.com/unesco-world-heritage-sites/top/visitors">Full visitor ranking ↗</a></div>`:'';
   marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${featureText}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
   cluster.addLayer(marker);shown++;
  });
