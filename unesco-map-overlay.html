@@ -24,7 +24,16 @@ h1{font-size:17px;margin:0 0 8px}#status{font-size:12px;color:#555;margin:0 0 9p
 .filters button[data-cat="All"].active{background:#202b38;color:#fff;border-color:#202b38}
 .featured-icon{width:28px;height:28px;border:2px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px #0008;font-size:17px;color:#ffd54a;text-shadow:0 1px 2px #654}
 
-.leaflet-popup-content{font-size:14px;line-height:1.4}.leaflet-popup-content b{font-size:15px}
+.leaflet-popup-content{font-size:14px;line-height:1.4;max-width:290px}.leaflet-popup-content b{font-size:15px}
+.site-photo{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin:8px 0}
+.site-meta{color:#555;font-size:12px;margin:5px 0}
+.site-actions{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.site-actions button{border:1px solid #bbb;background:#fff;border-radius:16px;padding:6px 9px;font-size:12px}
+.site-actions button.on{background:#202b38;color:#fff;border-color:#202b38}
+.nearby{margin:9px 0 5px;padding-top:7px;border-top:1px solid #ddd}
+.nearby ul{padding-left:17px;margin:5px 0}.nearby li{margin:3px 0;font-size:12px}
+.criteria{font-size:12px;color:#444;margin:6px 0}
+
 #loc{position:absolute;z-index:1000;bottom:25px;right:12px;background:#fff;box-shadow:0 2px 8px #0003}
 </style>
 </head>
@@ -153,6 +162,31 @@ const featuredSites=[
 ];
 
 let sites=[],cat='All',query='';
+const saved={visited:new Set(),wish:new Set()};
+try{saved.visited=new Set(JSON.parse(localStorage.getItem('unescoVisited')||'[]'));saved.wish=new Set(JSON.parse(localStorage.getItem('unescoWishlist')||'[]'))}catch(e){}
+function persist(){try{localStorage.setItem('unescoVisited',JSON.stringify([...saved.visited]));localStorage.setItem('unescoWishlist',JSON.stringify([...saved.wish]))}catch(e){}}
+function siteId(s){return String(s.id_no||s.id||s.uuid||s.name_en||'')}
+function distance(a,b){
+ const R=6371,rad=x=>x*Math.PI/180,d1=(b[0]-a[0])*Math.PI/180,d2=(b[1]-a[1])*Math.PI/180;
+ let h=Math.sin(d1/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(d2/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));
+}
+const criterionText={
+ i:'represents a masterpiece of human creative genius',
+ ii:'shows an important interchange of human values',
+ iii:'bears exceptional testimony to a cultural tradition or civilization',
+ iv:'is an outstanding example of a type of building or landscape',
+ v:'is an outstanding example of traditional settlement or land use',
+ vi:'is directly associated with events, traditions, ideas or beliefs',
+ vii:'contains superlative natural phenomena or exceptional beauty',
+ viii:'is an outstanding example of Earth’s history or geological processes',
+ ix:'is an outstanding example of ecological and biological processes',
+ x:'contains important natural habitats for biodiversity'
+};
+function criteriaMarkup(s){
+ let raw=String(s.criteria_txt||'').toLowerCase(),codes=[...new Set((raw.match(/[ivx]+/g)||[]).filter(x=>criterionText[x]))];
+ return codes.length?'<div class="criteria"><b>UNESCO criteria:</b> '+codes.map(x=>'('+x+') '+criterionText[x]).join('; ')+'</div>':'';
+}
 const status=document.getElementById('status');
 function coords(s){
  let g=s.geo_point_2d;
@@ -174,6 +208,15 @@ function featureFor(name){
  let norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  return featuredSites.find(x=>n.includes(norm(x[0])))||null;
 }
+map.on('popupopen',e=>{
+ const root=e.popup.getElement();if(!root)return;
+ root.querySelectorAll('.visit-btn,.wish-btn').forEach(b=>b.addEventListener('click',()=>{
+  let set=b.classList.contains('visit-btn')?saved.visited:saved.wish,id=b.dataset.id;
+  set.has(id)?set.delete(id):set.add(id);persist();
+  b.classList.toggle('on',set.has(id));
+  b.textContent=b.classList.contains('visit-btn')?(set.has(id)?'✓ Visited':'＋ Mark visited'):(set.has(id)?'★ Saved':'☆ Wishlist');
+ }));
+});
 function render(){
  cluster.clearLayers();
  let shown=0,featured=0;
@@ -192,12 +235,23 @@ function render(){
   }else{
    marker=L.circleMarker(c,{radius:7,color:'#fff',weight:1.5,fillColor:colors[typ],fillOpacity:.95});
   }
-  let year=s.date_inscribed||s.year||s.year_inscribed||'';
-  let desc=s.short_description_en||'';
-  marker.bindPopup(`<b>${esc(name)}</b><br>${country?esc(country)+'<br>':''}${typ}${year?' · Inscribed '+esc(year):''}${desc?'<p>'+esc(desc).slice(0,420)+'</p>':''}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${s.id_no||''}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`);
+  let year=String(s.date_inscribed||s.year||s.year_inscribed||'').slice(0,4);
+  let region=s.region||s.region_en||'';
+  let countries=s.states_names||s.states_name_en||s.country||s.countries_name_en||'';
+  let id=siteId(s),img=s.main_image_url||'',caption=s.main_image_caption_en||s.main_image_caption||'';
+  let photo=img&&/^https?:\/\//i.test(img)?`<img class="site-photo" src="${esc(img)}" alt="${esc(name)}" loading="lazy">`:'';
+  let criteria=criteriaMarkup(s);
+  let nearby=sites.map(o=>({s:o,c:coords(o)})).filter(o=>o.c&&siteId(o.s)!==id)
+    .map(o=>({...o,d:distance(c,o.c)})).filter(o=>o.d<=250).sort((a,b)=>a.d-b.d).slice(0,5);
+  let nearbyHtml=nearby.length?`<div class="nearby"><b>Nearby UNESCO sites (within 250 km)</b><ul>${nearby.map(o=>`<li><a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${encodeURIComponent(o.s.id_no||'')}/">${esc(o.s.name_en||'UNESCO property')}</a> · ${Math.round(o.d)} km</li>`).join('')}</ul></div>`:'';
+  let isVisited=saved.visited.has(id),isWish=saved.wish.has(id);
+  let countryLine=[countries,region].filter(Boolean).join(' · ');
+  let desc=s.short_description_en||s.description_en||'';
+  let popup=`<b>${esc(name)}</b>${photo}${caption?`<div class="site-meta">${esc(caption)}</div>`:''}<div class="site-meta">${esc(countryLine)}${typ?' · '+typ:''}${year?' · Inscribed '+esc(year):''}</div>${criteria}${desc?'<p>'+esc(desc).slice(0,650)+'</p>':''}<div class="site-actions"><button class="visit-btn ${isVisited?'on':''}" data-id="${esc(id)}">${isVisited?'✓ Visited':'＋ Mark visited'}</button><button class="wish-btn ${isWish?'on':''}" data-id="${esc(id)}">${isWish?'★ Saved':'☆ Wishlist'}</button></div>${nearbyHtml}<a target="_blank" rel="noopener" href="https://whc.unesco.org/en/list/${encodeURIComponent(s.id_no||'')}/">UNESCO site record ↗</a><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${c[0]},${c[1]}">Open in Google Maps ↗</a>`;
+  marker.bindPopup(popup,{maxWidth:320});
   cluster.addLayer(marker);shown++;
  });
- status.textContent=`${shown.toLocaleString()} sites shown · ★ ${featured} featured · ${sites.length.toLocaleString()} records loaded`;
+ status.textContent=`${shown.toLocaleString()} sites shown · ★ ${featured} featured · ${sites.length.toLocaleString()} records loaded · ${saved.visited.size} visited · ${saved.wish.size} saved`;
 }
 async function load(){
  try{
