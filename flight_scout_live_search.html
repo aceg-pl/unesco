@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Scout — Live search launcher</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--p:#141f33;--p2:#1b2a43;--line:#30425f;--txt:#edf3ff;--muted:#a9b8ce;--blue:#8bb7ff;--green:#8ce0bd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial}main{max-width:900px;margin:auto;padding:26px 16px 50px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:.5px}.brand span{color:var(--blue)}.status{font-size:12px;color:var(--green);border:1px solid #32624f;padding:5px 9px;border-radius:20px}h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:26px 0 8px}p{color:var(--muted);margin:0 0 20px}.card{background:var(--p);border:1px solid var(--line);border-radius:15px;padding:18px;margin:14px 0}.card h2{font-size:17px;margin:0 0 14px}.airports{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.a{position:relative}.a input{position:absolute;opacity:0}.a label{display:block;text-align:center;padding:11px 3px;background:var(--p2);border:1px solid var(--line);border-radius:10px;cursor:pointer;margin:0}.a input:checked+label{border-color:var(--blue);background:#263e60}.a b{display:block;font-size:17px}.a small{color:var(--muted);font-size:10px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:#d4e0f2}.field input,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0d1728;color:var(--txt);font:inherit}.field .help{font-size:11px;color:var(--muted);margin-top:5px}.row{display:flex;align-items:center;gap:9px;margin:11px 0;color:#d8e3f3;font-size:13px}.row input{accent-color:#83b2ff;width:17px;height:17px}.btn{display:inline-flex;justify-content:center;align-items:center;text-decoration:none;background:var(--blue);color:#071326;border:0;border-radius:10px;padding:12px 15px;font-weight:750;cursor:pointer}.btn.secondary{background:#263b59;color:#e5efff;border:1px solid #405779}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.results{display:grid;gap:9px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0d1728;border:1px solid var(--line);border-radius:11px;padding:12px}.result b{display:block}.result small{color:var(--muted)}.result a{white-space:nowrap}.notice{font-size:13px;background:#192a43;border-left:3px solid var(--blue);padding:12px;border-radius:7px;color:#dce8f8}.fine{font-size:11px;color:var(--muted);margin-top:13px}.hide{display:none!important}
+@media(max-width:600px){.airports{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}.result{align-items:flex-start;flex-direction:column}.head{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<div class="head"><div class="brand">✈ <span>FLIGHT</span> SCOUT</div><div class="status">FREE · NO API KEY</div></div>
+<h1>Search flights from your five airports</h1>
+<p>Builds live Google Flights searches from your selected home airports. Google Flights supplies the current fares and availability; this page does not fabricate prices.</p>
+
+<section class="card">
+<h2>1 · Choose departure airports</h2>
+<div class="airports">
+<div class="a"><input id="BZG" type="checkbox" checked><label for="BZG"><b>BZG</b><small>Bydgoszcz</small></label></div>
+<div class="a"><input id="GDN" type="checkbox" checked><label for="GDN"><b>GDN</b><small>Gdańsk</small></label></div>
+<div class="a"><input id="POZ" type="checkbox" checked><label for="POZ"><b>POZ</b><small>Poznań</small></label></div>
+<div class="a"><input id="WAW" type="checkbox" checked><label for="WAW"><b>WAW</b><small>Warsaw</small></label></div>
+<div class="a"><input id="BER" type="checkbox" checked><label for="BER"><b>BER</b><small>Berlin</small></label></div>
+</div>
+</section>
+
+<section class="card">
+<h2>2 · Destination</h2>
+<div class="field"><label for="dest">City, airport or destination country</label><input id="dest" placeholder="e.g. Lima, Peru, Tokyo (leave blank to explore anywhere)"><div class="help">Enter a destination for route-by-route live searches. Leave blank to open Google Flights Explore for destination discovery.</div></div>
+</section>
+
+<section class="card">
+<h2>3 · Dates and trip length</h2>
+<div class="row"><input id="flex" type="checkbox" checked><label for="flex">Flexible departure dates</label></div>
+<div id="flexFields" class="grid">
+<div class="field"><label for="from">Earliest departure</label><input id="from" type="date"></div>
+<div class="field"><label for="to">Latest departure</label><input id="to" type="date"></div>
+</div>
+<div id="fixedFields" class="grid hide">
+<div class="field"><label for="out">Departure</label><input id="out" type="date"></div>
+<div class="field"><label for="back">Return</label><input id="back" type="date"></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="field"><label for="minStay">Minimum trip length (days)</label><input id="minStay" type="number" min="1" value="7"></div>
+<div class="field"><label for="maxStay">Maximum trip length (days)</label><input id="maxStay" type="number" min="1" value="21"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>4 · Filters to apply on Google Flights</h2>
+<div class="grid">
+<div class="field"><label for="budget">Maximum return fare per person</label><input id="budget" type="number" min="1" value="6000"></div>
+<div class="field"><label for="currency">Currency</label><select id="currency"><option value="PLN">PLN</option><option value="USD">USD</option></select></div>
+</div>
+<div class="row"><input id="stops" type="checkbox" checked><label for="stops">Direct flights or maximum 1 stop</label></div>
+<div class="row"><input id="layover" type="checkbox" checked><label for="layover">Layover between 1h 30m and 6h (verify each connection)</label></div>
+<div class="row"><input id="intel" type="checkbox" checked><label for="intel">Consider established hubs (e.g. Madrid for Peru)</label></div>
+<div class="notice">Google Flights can apply price and stop filters, but it does not expose a dependable universal filter for your exact layover window. Check each itinerary's connection duration before booking.</div>
+<div class="actions"><button class="btn" id="make">Generate live searches</button><button class="btn secondary" id="explore">Explore destinations</button></div>
+</section>
+
+<section id="output" class="card hide">
+<h2>Live searches</h2>
+<div id="list" class="results"></div>
+<p class="fine">Each link opens Google Flights in a new tab. Apply the displayed price and stop filters there; inspect outbound and return connection times individually. For flexible dates, use the date grid / calendar in Google Flights.</p>
+</section>
+<p class="fine">Free, no API key, no subscription. This is a live-search launcher, not an automated fare scraper. It cannot reliably combine five origins into one fare result or enforce the layover rule itself.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0'), fmt=d=>{let x=new Date(d);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+let now=new Date(), plus=new Date(now);plus.setMonth(plus.getMonth()+12);
+$('from').min=fmt(now);$('from').value=fmt(now);$('to').min=fmt(now);$('to').value=fmt(plus);$('out').min=fmt(now);$('back').min=fmt(now);
+$('flex').onchange=()=>{$('flexFields').classList.toggle('hide',!$('flex').checked);$('fixedFields').classList.toggle('hide',$('flex').checked)};
+$('out').onchange=()=>{$('back').min=$('out').value;if($('back').value<$('out').value)$('back').value=$('out').value};
+function selected(){return ['BZG','GDN','POZ','WAW','BER'].filter(x=>$(x).checked)}
+function urlFor(origin,dest){
+ let q=dest?`Flights from ${origin} to ${dest}`:`Flights from ${origin} to anywhere`;
+ if(!$('flex').checked)q+=` on ${$('out').value} through ${$('back').value}`;
+ else q+=` departing between ${$('from').value} and ${$('to').value}, return trip`;
+ q+=`, maximum price ${$('budget').value} ${$('currency').value}, maximum 1 stop`;
+ return 'https://www.google.com/travel/flights?q='+encodeURIComponent(q)+'&curr='+$('currency').value+'&hl=en&gl=PL';
+}
+function exploreUrl(origin){return 'https://www.google.com/travel/explore?'+new URLSearchParams({q:`Flights from ${origin}`,curr:$('currency').value,hl:'en',gl:'PL'}).toString()}
+function render(){
+ let origins=selected(),dest=$('dest').value.trim(),budget=+$('budget').value,min=+$('minStay').value,max=+$('maxStay').value;
+ if(!origins.length)return alert('Select at least one departure airport.');
+ if(!budget||budget<1||min<1||max<min)return alert('Check the budget and trip-length values.');
+ if($('flex').checked){if(!$('from').value||!$('to').value||$('to').value<$('from').value)return alert('Check the flexible departure date range.');}
+ else if(!$('out').value||!$('back').value||$('back').value<$('out').value)return alert('Choose valid departure and return dates.');
+ let rows=origins.map(o=>`<div class="result"><div><b>${o} → ${dest||'Explore anywhere'}</b><small>Round trip · ${$('flex').checked?'Flexible dates':$('out').value+' to '+$('back').value} · ${min}–${max} day trip</small></div><a class="btn" target="_blank" rel="noopener" href="${urlFor(o,dest)}">Open live search ↗</a></div>`).join('');
+ $('list').innerHTML=rows;$('output').classList.remove('hide');$('output').scrollIntoView({behavior:'smooth'});
+}
+$('make').onclick=render;
+$('explore').onclick=()=>{let a=selected();if(!a.length)return alert('Select at least one departure airport.');a.forEach(o=>window.open(exploreUrl(o),'_blank','noopener'))};
+</script></body></html>
